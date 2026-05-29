@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  # 1. The Database
+  postgres:
+    image: postgres:15-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: password
+      POSTGRES_DB: mydb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 2. The Cache & Queue
+  redis:
+    image: redis:7-alpine
+    networks:
+      - app-network
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # 3. The Backend API
+  backend:
+    build: ./backend
+    environment:
+      # Notice how it connects to "postgres" and "redis" by their service names above!
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/mydb
+      REDIS_HOST: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # 4. The Background Worker
+  worker:
+    build: ./worker
+    environment:
+      DATABASE_URL: postgresql://postgres:password@postgres:5432/mydb
+      REDIS_HOST: redis
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # 5. The Frontend UI
+  frontend:
+    build: ./frontend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+  # 6. The Reverse Proxy
+  nginx:
+    build: ./nginx
+    ports:
+      - "80:80"
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - app-network
+    restart: unless-stopped
+
+# Custom private network so containers can talk securely
+networks:
+  app-network:
+    driver: bridge
+
+# Named volume so database data isn't lost if the container stops
+volumes:
+  pgdata:

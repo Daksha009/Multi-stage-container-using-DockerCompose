@@ -1,0 +1,57 @@
+Objective
+Build a production-like multi-container application using Docker Compose and explain complete request flow.
+
+Services Required
+nginx
+frontend
+backend
+postgres
+redis
+worker service
+
+Tasks1. Backend Service
+Create APIs:
+GET /health
+GET /users
+POST /users
+
+Requirements:
+Connect with PostgreSQL
+Use Redis caching
+Add request logging
+
+2. Worker Service
+Read jobs/events from Redis
+Process background tasks
+Store logs in PostgreSQL
+
+3. Frontend
+Call backend APIs
+Display users list
+Handle API failures properly
+
+4. Dockerization
+Create optimized Dockerfiles:
+Multi-stage builds
+Non-root user
+Health checks
+Minimal image size
+
+5. Docker Compose
+Create docker-compose.yml with:
+Custom networks
+Named volumes
+Environment variables
+Restart policies
+Service dependencies
+Run application using:
+docker compose up -d
+
+6. Nginx Reverse Proxy
+Configure routing:
+/ → frontend
+/api/* → backend
+Add:
+Request logging
+Gzip compression
+Rate limiting
